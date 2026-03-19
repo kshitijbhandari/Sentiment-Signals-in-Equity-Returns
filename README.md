@@ -1,140 +1,221 @@
-# FinBERT Sentiment and Stock Returns
+# Sentiment Signals in Equity Returns
 
-This project studies the relationship between financial news sentiment and stock returns.
+This project explores the relationship between financial news sentiment and short-term stock returns.
 
-The workflow is split into two parts:
+The repository is organized around two main steps:
 
-1. `sentiment_data_pipeline.py`
-   Builds a sentiment-enriched dataset by combining:
-   - news headlines
-   - FinBERT sentiment scores
-   - VADER sentiment scores
-   - stock price context from Yahoo Finance
+1. building a sentiment-enriched headline dataset
+2. analyzing whether those sentiment signals relate to future return behavior
 
-2. `sentiment_return_modeling.ipynb`
-   Uses the generated sentiment dataset to engineer features and explore whether sentiment signals help explain or predict stock return behavior.
+The project uses:
 
-## Project Goal
+- FinBERT for finance-specific sentiment classification
+- VADER as a second sentiment baseline
+- Yahoo Finance price data for return context
+- machine learning models on engineered sentiment features
 
-The main question behind this repository is:
+## Project Idea
 
-Can sentiment extracted from financial news be related to short-term stock returns?
+The main idea behind this project is straightforward:
 
-To explore that question, the project:
-- collects stock news headlines
-- assigns sentiment labels using FinBERT
-- adds a second sentiment baseline using VADER
-- joins those signals with stock price information
-- engineers weekly sentiment-based features
-- trains classification models on return-based targets
+if news about a company is positive, negative, or neutral, does that show up in how the stock behaves over the next few days or weeks?
+
+To study that, the project takes financial headlines, converts them into sentiment signals, aligns them with stock price data, and then builds features for modeling.
 
 ## Repository Structure
 
-- [sentiment_data_pipeline.py](c:/Users/kshit/FinBERT_project/sentiment_data_pipeline.py)
-  Main data-building script. This is the cleaned replacement for the earlier exploratory notebook work.
+- `sentiment_data_pipeline.py`
+  Main data-building script. This creates the structured dataset used later in the modeling notebook.
 
-- [sentiment_return_modeling.ipynb](c:/Users/kshit/FinBERT_project/sentiment_return_modeling.ipynb)
-  Main analysis and modeling notebook. This notebook loads the sentiment dataset, engineers features, and runs modeling experiments.
+- `sentiment_return_modeling.ipynb`
+  Main modeling and analysis notebook. This notebook takes the sentiment dataset, engineers features, defines return-based targets, and trains models.
 
-- [headlines_sentiment_both_0115.xlsx](c:/Users/kshit/FinBERT_project/headlines_sentiment_both_0115.xlsx)
-  Saved sentiment dataset containing headlines, price context, FinBERT labels/scores, and VADER outputs.
+- `headlines_sentiment_both_0115.xlsx`
+  Saved dataset containing headline information, price context, FinBERT outputs, and VADER outputs.
 
-- [ticker_final_data.pkl](c:/Users/kshit/FinBERT_project/ticker_final_data.pkl)
-  A preprocessed pickle artifact used in earlier exploratory work. It is ignored in version control.
+- `ticker_final_data.pkl`
+  Saved pickle artifact from earlier exploratory processing. It is ignored in version control.
 
-- [requirements.txt](c:/Users/kshit/FinBERT_project/requirements.txt)
-  Python dependencies for the pipeline script and notebook.
+- `requirements.txt`
+  Python dependencies used by the script and notebook.
 
-- [`.gitignore`](c:/Users/kshit/FinBERT_project/.gitignore)
-  Ignores the virtual environment, Python cache files, and the pickle artifact.
+- `.gitignore`
+  Ignores the local environment, Python cache files, and the pickle artifact.
 
-## End-to-End Workflow
+## Workflow
 
-### 1. Data Construction
+The full workflow of the project is:
 
-The script `sentiment_data_pipeline.py` is responsible for building the main dataset.
+1. collect or load company news headlines
+2. score each headline with FinBERT
+3. score each headline with VADER
+4. attach nearby stock price information
+5. save the structured sentiment dataset
+6. aggregate sentiment information by ticker and week
+7. engineer features from those sentiment patterns
+8. define future return classes
+9. train classification models on those features
 
-At a high level, it does the following:
+## Data Pipeline
 
-1. loads the FinBERT model and VADER sentiment analyzer
-2. gets a list of S&P 500 tickers
-3. optionally filters to a custom ticker list
-4. fetches stock-related headlines
-5. adds nearby stock price values such as previous close, current open, current close, and next open
-6. cleans headline text
-7. scores each headline with:
-   - FinBERT
-   - VADER
-8. exports the final dataset to Excel
+The file `sentiment_data_pipeline.py` is responsible for creating the main dataset.
 
-### 2. Modeling and Analysis
+### What it does
 
-The notebook `sentiment_return_modeling.ipynb` takes the sentiment dataset and turns it into modeling features.
+At a high level, the script:
 
-The notebook includes:
-- numeric encoding of FinBERT labels
-- grouping news by ticker and week
-- weekly feature engineering from sentiment distributions
-- merging with historical price data
-- correlation analysis between engineered features
-- clustering-based exploration
-- target construction based on future return buckets
-- model training using:
-  - SVM with RBF kernel
-  - Random Forest
-  - XGBoost
-- model interpretation using feature importances and partial dependence plots
+1. loads FinBERT and VADER
+2. gets a universe of stock tickers or uses a user-specified list
+3. fetches live headlines or reads a local input file
+4. cleans headline text
+5. scores the headlines using FinBERT
+6. scores the same headlines using VADER
+7. pulls nearby stock price information using `yfinance`
+8. writes the final dataset to Excel
 
-## Dataset Contents
+### Why this step exists
 
-The main dataset file is `headlines_sentiment_both_0115.xlsx`.
+The modeling notebook needs structured numeric data, not raw text.
 
-Important columns include:
+This script is the part of the project that converts:
+
+- unstructured headlines
+
+into:
+
+- labeled sentiment observations
+- confidence scores
+- price-linked records
+
+Without this step, the later modeling notebook would not have usable features to work with.
+
+## Main Dataset
+
+The main saved dataset is:
+
+`headlines_sentiment_both_0115.xlsx`
+
+This file connects the NLP portion of the project to the return-analysis portion.
+
+### Important columns
+
 - `Ticker`
+  stock ticker associated with the headline
+
 - `Date`
+  headline date
+
 - `Time`
+  headline time
+
 - `Headline`
+  headline text used for sentiment scoring
+
 - `Prev Close`
+  previous trading day close
+
 - `Curr Open`
+  open price on the headline date
+
 - `Curr Close`
+  close price on the headline date
+
 - `Next Open`
-- `sentiment_label`
-- `sentiment_score`
-- `neg`
-- `neu`
-- `pos`
-- `compound`
-
-### Meaning of sentiment columns
+  next trading day open
 
 - `sentiment_label`
-  FinBERT sentiment class, typically `Positive`, `Neutral`, or `Negative`
+  FinBERT sentiment label such as Positive, Neutral, or Negative
 
 - `sentiment_score`
-  FinBERT confidence score for the predicted label
+  FinBERT confidence score
 
 - `neg`, `neu`, `pos`, `compound`
-  VADER sentiment outputs used as a second sentiment baseline
+  VADER sentiment outputs
 
-### Meaning of price columns
+### Why these columns matter
 
-- `Prev Close`
-  previous trading day closing price
+The sentiment columns tell us how the model interprets the news.
 
-- `Curr Open`
-  market open price on the news date
+The price columns give us a way to compare that news sentiment with market behavior immediately around the event.
 
-- `Curr Close`
-  market close price on the news date
+That combination is the core of the project.
 
-- `Next Open`
-  next trading day open price
+## Modeling Notebook
 
-These values are useful for constructing short-horizon return and gap features.
+The file `sentiment_return_modeling.ipynb` is the analysis part of the project.
 
-## How To Set Up
+It starts from the saved sentiment dataset and builds the modeling workflow on top of it.
 
-Create and activate a virtual environment, then install the requirements.
+### What the notebook does
+
+The notebook:
+
+1. loads the sentiment dataset
+2. converts FinBERT labels into numeric form
+3. groups observations by ticker
+4. aggregates headline sentiment over weekly windows
+5. engineers sentiment-based and return-based features
+6. studies feature correlation
+7. drops some highly redundant features
+8. creates return-based classes
+9. trains several classification models
+10. examines model outputs such as feature importance and partial dependence
+
+### Why this step exists
+
+Single headlines are often noisy.
+
+The notebook moves from individual headline observations to a more stable ticker-level and week-level representation of sentiment. That makes it possible to ask whether broader sentiment patterns are related to future return behavior.
+
+## Feature Engineering
+
+The notebook creates weekly features from the underlying news data.
+
+Examples of the kinds of information used include:
+
+- counts of positive, negative, and neutral headlines
+- average sentiment
+- weighted sentiment
+- distribution-related sentiment measures
+- aggregated return behavior over the same period
+
+The point of this step is to summarize the overall news environment around a ticker rather than treat every headline as an isolated event.
+
+## Return Target Construction
+
+The project does not directly predict exact future returns.
+
+Instead, it creates return categories such as:
+
+- strong sell
+- sell
+- neutral
+- buy
+- strong buy
+
+This turns the problem into a multi-class classification task and gives the models a clearer target than raw return values.
+
+## Models Used
+
+The notebook compares multiple models on the engineered feature set.
+
+### SVM with RBF kernel
+
+Used as a nonlinear classifier on scaled features.
+
+### Random Forest
+
+Used as a tree-based ensemble model that can also provide feature importance.
+
+### XGBoost
+
+Used as a stronger boosting-based model for tabular classification.
+
+These models are used to compare how well the engineered sentiment features align with return-based classes.
+
+## Setup
+
+Create and activate a virtual environment, then install the dependencies.
 
 ### Windows PowerShell
 
@@ -144,31 +225,34 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-## How To Run The Data Pipeline
+## How to Run
 
-### Default run
+## 1. Build the sentiment dataset
+
+Default run:
 
 ```powershell
 python sentiment_data_pipeline.py
 ```
 
-This runs the full data pipeline and writes the default output Excel file.
-
-### Run for a smaller list of tickers
+### Run on a smaller ticker list
 
 ```powershell
 python sentiment_data_pipeline.py --tickers AAPL,MSFT,NVDA,AMZN,META
 ```
 
-### Run with a custom output filename
+### Run with a custom output file
 
 ```powershell
 python sentiment_data_pipeline.py --output-file my_sentiment_output.xlsx
 ```
 
-### Run with a local input file
+### Run from a local headline file
 
-The script also supports a local input mode for testing. The input file must contain:
+The script also supports a local input mode.
+
+The input file must contain:
+
 - `Ticker`
 - `Date`
 - `Time`
@@ -180,72 +264,54 @@ Example:
 python sentiment_data_pipeline.py --input-file my_headlines.xlsx --output-file test_output.xlsx
 ```
 
+## 2. Run the modeling notebook
+
+Open:
+
+`sentiment_return_modeling.ipynb`
+
+Then run the cells in sequence.
+
+The notebook starts from the saved sentiment dataset and builds the modeling workflow on top of it.
+
 ## Command Line Options
 
-`sentiment_data_pipeline.py` currently supports:
+The data pipeline currently supports:
 
 - `--target-date`
-  Earliest article date to keep, in `YYYY-MM-DD` format
+  earliest article date to keep, in `YYYY-MM-DD` format
 
 - `--output-file`
-  Output Excel filename
+  output Excel filename
 
 - `--max-tickers`
-  Optional cap on the number of tickers for smaller runs
+  optional cap on the number of tickers
 
 - `--tickers`
-  Comma-separated list of tickers for targeted runs
+  comma-separated list of tickers for smaller or targeted runs
 
 - `--input-file`
-  Local CSV or Excel file with headline data for testing
+  local CSV or Excel file with `Ticker`, `Date`, `Time`, and `Headline` columns
 
-## Notes About Live Data Collection
+## Why the Repository Is Organized This Way
 
-There are a few practical constraints when running the live scraping path:
+The repository is intentionally split into:
 
-- FinBERT model loading requires access to Hugging Face unless already cached locally.
-- Price data is pulled from Yahoo Finance through `yfinance`.
-- Live headline collection may be rate-limited by the upstream source.
-
-In testing, the pipeline logic worked correctly, but live headline scraping could return rate-limit errors from Finviz. For that reason, the local input mode is useful for validating the pipeline quickly without depending on live scraping behavior.
-
-## Modeling Notebook Summary
-
-The notebook is best understood as a research notebook rather than a production training pipeline.
-
-It focuses on:
-- exploring how weekly sentiment aggregates behave
-- examining correlations among engineered features
-- creating return-based labels such as strong sell to strong buy
-- comparing multiple model families on the same engineered feature set
-
-This makes it a good presentation artifact for the "sentiment versus returns" question, because it shows:
-- how features were constructed
-- how targets were defined
-- how the prediction problem was framed
-- which model families were tested
-
-## Why There Are Two Main Files
-
-The repository intentionally separates:
-
-- data generation
-  in `sentiment_data_pipeline.py`
-
-- analysis and modeling
-  in `sentiment_return_modeling.ipynb`
+- a script for data creation
+- a notebook for analysis and modeling
 
 This keeps the project easier to explain:
 
-- the script answers "how was the dataset built?"
-- the notebook answers "what did we learn from the dataset?"
+- `sentiment_data_pipeline.py` shows how the dataset was built
+- `sentiment_return_modeling.ipynb` shows how the relationship between sentiment and returns was analyzed
 
-## Current Status
+## Summary
 
-At this point, the repository is organized around the core project story:
+This project takes financial headlines, converts them into sentiment signals using FinBERT and VADER, aligns those signals with stock price data, and studies whether the resulting features relate to short-term return behavior.
 
-- build a sentiment dataset from financial headlines
-- relate that sentiment to stock return behavior
-- analyze the relationship with engineered features and predictive models
+In short, the repository goes from:
 
-The codebase has been cleaned to remove older side experiments so the remaining files reflect the main project directly.
+- headlines
+- to sentiment
+- to features
+- to return-based modeling
