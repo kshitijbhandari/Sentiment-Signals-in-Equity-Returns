@@ -1,0 +1,4 @@
+.venv/
+.virtualenv_app_data/
+__pycache__/
+ticker_final_data.pkl

@@ -1,0 +1,15 @@
+beautifulsoup4
+jupyter
+matplotlib
+numpy
+openpyxl
+pandas
+requests
+scikit-learn
+seaborn
+torch
+tqdm
+transformers
+vaderSentiment
+xgboost
+yfinance
